@@ -65,18 +65,22 @@ func jsonResponse(w http.ResponseWriter, data interface{}) {
 	json.NewEncoder(w).Encode(data)
 }
 
-// mountsV2Response returns a Vault sys/mounts response for a KV v2 mount.
-func mountsV2Response(mount string) map[string]interface{} {
-	return map[string]interface{}{
-		"data": map[string]interface{}{
-			mount + "/": map[string]interface{}{
-				"type": "kv",
-				"options": map[string]interface{}{
-					"version": "2",
-				},
+// mockKVv2Mount makes the mock Vault answer like Vault does for a token whose
+// policy covers only its own KV v2 mount: sys/mounts is forbidden, but
+// sys/internal/ui/mounts/<mount> describes the mount.
+func mockKVv2Mount(mux *http.ServeMux, mount string) {
+	mux.HandleFunc("/v1/sys/mounts", func(w http.ResponseWriter, r *http.Request) {
+		http.Error(w, `{"errors":["permission denied"]}`, http.StatusForbidden)
+	})
+	mux.HandleFunc("/v1/sys/internal/ui/mounts/"+mount, func(w http.ResponseWriter, r *http.Request) {
+		jsonResponse(w, map[string]interface{}{
+			"data": map[string]interface{}{
+				"path":    mount + "/",
+				"type":    "kv",
+				"options": map[string]interface{}{"version": "2"},
 			},
-		},
-	}
+		})
+	})
 }
 
 // getResultText extracts the text from a CallToolResult.

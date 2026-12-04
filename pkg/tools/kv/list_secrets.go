@@ -74,13 +74,13 @@ func listSecretsHandler(ctx context.Context, req mcp.CallToolRequest, logger *lo
 	// Construct the full path for listing
 	fullPath := fmt.Sprintf(mount+"/%s", path)
 
-	mounts, err := vault.Sys().ListMounts()
+	m, err := utils.GetMount(vault, mount)
 	if err != nil {
-		return mcp.NewToolResultError(fmt.Sprintf("failed to list mounts: %v", err)), nil
+		return mcp.NewToolResultError(err.Error()), nil
 	}
 
 	// Check if the mount exists
-	if m, ok := mounts[mount+"/"]; ok {
+	if m != nil {
 		// is it a KV v2 mount?
 		if m.Options["version"] == "2" {
 			if path == "" {
@@ -90,7 +90,7 @@ func listSecretsHandler(ctx context.Context, req mcp.CallToolRequest, logger *lo
 			}
 		}
 	} else {
-		return mcp.NewToolResultError(fmt.Sprintf("mount path '%s' does not exist. Use 'create_mount' with the type kv2 to create the mount.", mount)), nil
+		return mcp.NewToolResultError(fmt.Sprintf("mount path '%s' does not exist or the token has no access to it. Use 'create_mount' with the type kv2 to create the mount.", mount)), nil
 	}
 
 	// List secrets

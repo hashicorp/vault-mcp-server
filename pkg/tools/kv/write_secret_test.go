@@ -18,9 +18,7 @@ func TestWriteSecretHandler_SoftDeletedSecretV2(t *testing.T) {
 	var capturedBody map[string]interface{}
 
 	mux := http.NewServeMux()
-	mux.HandleFunc("/v1/sys/mounts", func(w http.ResponseWriter, r *http.Request) {
-		jsonResponse(w, mountsV2Response("team/api-keys"))
-	})
+	mockKVv2Mount(mux, "team/api-keys")
 	mux.HandleFunc("/v1/team/api-keys/data/secrets", func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method {
 		case http.MethodGet:
@@ -78,9 +76,7 @@ func TestWriteSecretHandler_ExistingSecretV2(t *testing.T) {
 	var capturedBody map[string]interface{}
 
 	mux := http.NewServeMux()
-	mux.HandleFunc("/v1/sys/mounts", func(w http.ResponseWriter, r *http.Request) {
-		jsonResponse(w, mountsV2Response("secrets"))
-	})
+	mockKVv2Mount(mux, "secrets")
 	mux.HandleFunc("/v1/secrets/data/app/config", func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method {
 		case http.MethodGet:

@@ -113,14 +113,8 @@ func createPkiRoleHandler(ctx context.Context, req mcp.CallToolRequest, logger *
 		return mcp.NewToolResultError(fmt.Sprintf("Failed to get Vault client: %v", err)), nil
 	}
 
-	mounts, err := vault.Sys().ListMounts()
-	if err != nil {
-		return mcp.NewToolResultError(fmt.Sprintf("failed to list mounts: %v", err)), nil
-	}
-
-	// Check if the mount exists
-	if _, ok := mounts[mount+"/"]; !ok {
-		return mcp.NewToolResultError(fmt.Sprintf("mount path '%s' does not exist, you should use 'enable_pki' if you want enable pki on this mount.", mount)), nil
+	if res := checkPKIMount(vault, mount); res != nil {
+		return res, nil
 	}
 
 	fullPath := fmt.Sprintf("%s/roles/%s", mount, roleName)
