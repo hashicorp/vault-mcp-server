@@ -18,9 +18,7 @@ func TestDeleteSecretHandler_DeleteKeyFromV2(t *testing.T) {
 	var capturedBody map[string]interface{}
 
 	mux := http.NewServeMux()
-	mux.HandleFunc("/v1/sys/mounts", func(w http.ResponseWriter, r *http.Request) {
-		jsonResponse(w, mountsV2Response("secrets"))
-	})
+	mockKVv2Mount(mux, "secrets")
 	mux.HandleFunc("/v1/secrets/data/app/creds", func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method {
 		case http.MethodGet:
@@ -77,9 +75,7 @@ func TestDeleteSecretHandler_SoftDeletedSecretV2(t *testing.T) {
 	logger := newLogger()
 
 	mux := http.NewServeMux()
-	mux.HandleFunc("/v1/sys/mounts", func(w http.ResponseWriter, r *http.Request) {
-		jsonResponse(w, mountsV2Response("secrets"))
-	})
+	mockKVv2Mount(mux, "secrets")
 	mux.HandleFunc("/v1/secrets/data/app/old", func(w http.ResponseWriter, r *http.Request) {
 		jsonResponse(w, map[string]interface{}{
 			"data": map[string]interface{}{

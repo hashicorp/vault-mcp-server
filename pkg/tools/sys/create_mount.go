@@ -89,13 +89,13 @@ func createMountHandler(ctx context.Context, req mcp.CallToolRequest, logger *lo
 		return mcp.NewToolResultError(fmt.Sprintf("Failed to get Vault client: %v", err)), nil
 	}
 
-	mounts, err := vault.Sys().ListMounts()
+	m, err := utils.GetMount(vault, path)
 	if err != nil {
-		return mcp.NewToolResultError(fmt.Sprintf("failed to list mounts: %v", err)), nil
+		return mcp.NewToolResultError(err.Error()), nil
 	}
 
 	// Check if the mount exists
-	if _, ok := mounts[path+"/"]; ok {
+	if m != nil {
 		// Let the model know that the mount already exists and, it could delete it, need be.
 		// We should not delete it automatically, as it could lead to data loss. We should return more options in the future to allow
 		// the model to decide what to do with the existing mount (such as tuning).

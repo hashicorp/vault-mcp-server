@@ -7,6 +7,7 @@ import (
 	"context"
 	"fmt"
 	"github.com/hashicorp/vault-mcp-server/pkg/client"
+	"github.com/hashicorp/vault-mcp-server/pkg/utils"
 
 	"github.com/hashicorp/vault/api"
 	"github.com/mark3labs/mcp-go/mcp"
@@ -85,13 +86,13 @@ func enablePkiHandler(ctx context.Context, req mcp.CallToolRequest, logger *log.
 		return mcp.NewToolResultError(fmt.Sprintf("Failed to get Vault client: %v", err)), nil
 	}
 
-	mounts, err := vault.Sys().ListMounts()
+	m, err := utils.GetMount(vault, path)
 	if err != nil {
-		return mcp.NewToolResultError(fmt.Sprintf("failed to list mounts: %v", err)), nil
+		return mcp.NewToolResultError(err.Error()), nil
 	}
 
 	// Check if the mount exists
-	if _, ok := mounts[path+"/"]; ok {
+	if m != nil {
 		// Let the model know that the mount already exists and ift could delete it, need be.
 		// We should not delete it automatically, as it could lead to data loss and we should return more options in the future to allow
 		// the model to decide what to do with the existing mount (such as tuning).

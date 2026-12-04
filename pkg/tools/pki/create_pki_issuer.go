@@ -108,14 +108,8 @@ func createPkiIssuerHandler(ctx context.Context, req mcp.CallToolRequest, logger
 		return mcp.NewToolResultError(fmt.Sprintf("Failed to get Vault client: %v", err)), nil
 	}
 
-	mounts, err := vault.Sys().ListMounts()
-	if err != nil {
-		return mcp.NewToolResultError(fmt.Sprintf("failed to list mounts: %v", err)), nil
-	}
-
-	// Check if the mount exists
-	if _, ok := mounts[mount+"/"]; !ok {
-		return mcp.NewToolResultError(fmt.Sprintf("mount path '%s' does not exist, you should use 'enable_pki' if you want enable pki on this mount.", mount)), nil
+	if res := checkPKIMount(vault, mount); res != nil {
+		return res, nil
 	}
 
 	fullPath := fmt.Sprintf("%s/root/generate/%s", mount, issuerType)
@@ -123,9 +117,8 @@ func createPkiIssuerHandler(ctx context.Context, req mcp.CallToolRequest, logger
 	// If we have been passed a root issuer, we need to create an intermediate issuer
 	if rootMount != "" && rootIssuer != "" {
 
-		// Check if the root mount exists
-		if _, ok := mounts[rootMount+"/"]; !ok {
-			return mcp.NewToolResultError(fmt.Sprintf("root mount path '%s' does not exist, you should use 'enable_pki' if you want enable pki on this mount.", mount)), nil
+		if res := checkPKIMount(vault, rootMount); res != nil {
+			return res, nil
 		}
 
 		fullPath = fmt.Sprintf("%s/intermediate/generate/%s", mount, issuerType)

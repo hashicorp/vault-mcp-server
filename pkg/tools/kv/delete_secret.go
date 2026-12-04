@@ -83,9 +83,9 @@ func deleteSecretHandler(ctx context.Context, req mcp.CallToolRequest, logger *l
 		return mcp.NewToolResultError(fmt.Sprintf("Failed to get Vault client: %v", err)), nil
 	}
 
-	mounts, err := vault.Sys().ListMounts()
+	m, err := utils.GetMount(vault, mount)
 	if err != nil {
-		return mcp.NewToolResultError(fmt.Sprintf("failed to list mounts: %v", err)), nil
+		return mcp.NewToolResultError(err.Error()), nil
 	}
 
 	// Default to a v1 KV path
@@ -94,7 +94,7 @@ func deleteSecretHandler(ctx context.Context, req mcp.CallToolRequest, logger *l
 	isV2 := false
 
 	// Check if the mount exists
-	if m, ok := mounts[mount+"/"]; ok {
+	if m != nil {
 		// is it a KV v2 mount?
 		if m.Options["version"] == "2" {
 			isV2 = true
@@ -102,7 +102,7 @@ func deleteSecretHandler(ctx context.Context, req mcp.CallToolRequest, logger *l
 			fullPath = fmt.Sprintf("%s/data/%s", mount, strings.TrimPrefix(path, "/"))
 		}
 	} else {
-		return mcp.NewToolResultError(fmt.Sprintf("mount path '%s' does not exist. Use 'create_mount' with the type kv2 to create the mount.", mount)), nil
+		return mcp.NewToolResultError(fmt.Sprintf("mount path '%s' does not exist or the token has no access to it. Use 'create_mount' with the type kv2 to create the mount.", mount)), nil
 	}
 
 	// Read the current secret so we can update it with the new key-value pair (or replace it)
